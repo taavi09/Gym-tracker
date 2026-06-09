@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gym Tracker">
+<meta name="theme-color" content="#ffffff">
+<title>Gym Tracker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #ffffff; --bg2: #f5f5f3; --bg3: #eeede9;
+    --text: #1a1a1a; --text2: #666; --text3: #999;
+    --border: rgba(0,0,0,0.1); --border2: rgba(0,0,0,0.18);
+    --radius: 10px; --radius-lg: 14px;
+    --green-bg: #EAF3DE; --green-text: #3B6D11;
+    --blue-bg: #E6F1FB; --blue-text: #185FA5;
+    --orange-bg: #FAECE7; --orange-text: #993C1D;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1e; --bg2: #2c2c2e; --bg3: #3a3a3c;
+      --text: #f2f2f7; --text2: #aeaeb2; --text3: #636366;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+      --green-bg: #1a2e10; --green-text: #90c96a;
+      --blue-bg: #0d2340; --blue-text: #6ab0f5;
+      --orange-bg: #2e1408; --orange-text: #f5a07a;
+    }
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg3); color: var(--text); min-height: 100vh; }
+  .app { max-width: 430px; margin: 0 auto; background: var(--bg3); min-height: 100vh; padding-bottom: 80px; }
+
+  /* Header */
+  .header { background: var(--bg); padding: 16px 16px 0; position: sticky; top: 0; z-index: 10; border-bottom: 0.5px solid var(--border); }
+  .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .session-title { font-size: 22px; font-weight: 600; color: var(--text); }
+  .settings-btn { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; }
+  .view-toggle { display: flex; gap: 6px; margin-bottom: 12px; }
+  .view-btn { flex: 1; padding: 8px; border-radius: var(--radius); border: 0.5px solid var(--border); font-size: 14px; cursor: pointer; background: var(--bg); color: var(--text2); text-align: center; font-weight: 500; }
+  .view-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .day-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 12px; scrollbar-width: none; }
+  .day-tabs::-webkit-scrollbar { display: none; }
+  .day-tab { flex-shrink: 0; padding: 6px 14px; border-radius: 20px; border: 0.5px solid var(--border); font-size: 13px; cursor: pointer; background: var(--bg); color: var(--text2); font-weight: 500; }
+  .day-tab.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+  /* Install banner */
+  .install-bar { margin: 10px 16px 0; padding: 10px 14px; background: var(--blue-bg); border-radius: var(--radius); display: none; align-items: center; gap: 10px; font-size: 13px; color: var(--blue-text); }
+  .install-bar button { margin-left: auto; background: var(--blue-text); color: white; border: none; border-radius: var(--radius); padding: 6px 14px; font-size: 13px; cursor: pointer; font-weight: 500; }
+
+  /* Exercise cards */
+  .exercises { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .exercise-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 14px; }
+  .ex-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; gap: 8px; }
+  .ex-name { font-size: 15px; font-weight: 600; color: var(--text); }
+  .ex-target { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .badge { font-size: 11px; padding: 4px 9px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; font-weight: 500; }
+  .badge-increase { background: var(--green-bg); color: var(--green-text); }
+  .badge-progress { background: var(--blue-bg); color: var(--blue-text); }
+  .badge-ok { background: var(--bg2); color: var(--text3); }
+  .sets-grid { display: flex; flex-direction: column; gap: 8px; }
+  .set-row { display: flex; align-items: center; gap: 8px; }
+  .set-label { font-size: 12px; color: var(--text3); min-width: 38px; font-weight: 500; }
+  .num-input { display: flex; align-items: center; background: var(--bg2); border-radius: var(--radius); padding: 6px 8px; border: 0.5px solid var(--border); gap: 4px; }
+  .num-btn { background: none; border: none; cursor: pointer; color: var(--text2); font-size: 20px; line-height: 1; padding: 0 4px; font-weight: 400; min-width: 28px; text-align: center; }
+  .num-val { font-size: 15px; font-weight: 600; min-width: 36px; text-align: center; color: var(--text); }
+  .num-unit { font-size: 11px; color: var(--text3); min-width: 22px; }
+  .set-divider { width: 1px; height: 28px; background: var(--border); }
+  .rir-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 0.5px solid var(--border); }
+  .rir-label { font-size: 12px; color: var(--text3); font-weight: 500; }
+  .rir-hint { font-size: 11px; color: var(--text3); margin-left: auto; }
+  .rir-opts { display: flex; gap: 4px; }
+  .rir-btn { font-size: 13px; padding: 4px 10px; border-radius: var(--radius); border: 0.5px solid var(--border); cursor: pointer; background: var(--bg2); color: var(--text2); font-weight: 500; }
+  .rir-btn.selected { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .rest-bar { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 0.5px solid var(--border); }
+  .rest-info { font-size: 12px; color: var(--text3); }
+  .rest-btn { font-size: 12px; color: var(--text2); background: none; border: 0.5px solid var(--border); border-radius: var(--radius); padding: 4px 12px; cursor: pointer; font-weight: 500; margin-left: auto; }
+  .rest-btn.running { background: var(--blue-bg); color: var(--blue-text); border-color: var(--blue-text); }
+  .rest-countdown { font-size: 13px; font-weight: 600; color: var(--blue-text); min-width: 40px; text-align: right; }
+
+  /* Footer buttons */
+  .footer { padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .save-btn { width: 100%; padding: 14px; background: var(--text); color: var(--bg); border: none; border-radius: var(--radius-lg); font-size: 16px; font-weight: 600; cursor: pointer; }
+  .save-btn:active { opacity: 0.8; transform: scale(0.99); }
+  .sync-btn { width: 100%; padding: 12px; background: var(--bg); color: var(--text); border: 0.5px solid var(--border2); border-radius: var(--radius-lg); font-size: 15px; font-weight: 500; cursor: pointer; display: none; align-items: center; justify-content: center; gap: 8px; }
+  .sync-btn:active { opacity: 0.8; }
+  .sync-btn.synced { color: var(--green-text); border-color: var(--green-text); background: var(--green-bg); }
+  .sync-btn.error { color: var(--orange-text); border-color: var(--orange-text); background: var(--orange-bg); }
+
+  /* Progress view */
+  .progress-section { padding: 12px 16px; }
+  .section-label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+  .prog-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+  .prog-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; border-bottom: 0.5px solid var(--border); gap: 8px; }
+  .prog-row:last-child { border-bottom: none; }
+  .prog-ex { font-size: 13px; color: var(--text); flex: 1; font-weight: 500; }
+  .prog-weight { font-size: 13px; color: var(--text2); white-space: nowrap; }
+
+  /* Setup view */
+  .setup-section { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .setup-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 16px; }
+  .setup-card h3 { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .setup-card p { font-size: 13px; color: var(--text2); line-height: 1.6; margin-bottom: 10px; }
+  .setup-card p:last-child { margin-bottom: 0; }
+  .step { display: flex; gap: 10px; margin-bottom: 10px; }
+  .step-num { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--text); color: var(--bg); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .step-text { font-size: 13px; color: var(--text2); line-height: 1.6; }
+  .step-text a { color: var(--blue-text); }
+  .code-box { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 10px 12px; font-family: monospace; font-size: 11px; color: var(--text2); white-space: pre-wrap; word-break: break-all; margin: 8px 0; max-height: 120px; overflow-y: auto; }
+  .copy-btn { width: 100%; padding: 9px; background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); font-size: 13px; cursor: pointer; color: var(--text2); font-weight: 500; margin-bottom: 10px; }
+  .setup-input { width: 100%; padding: 11px 12px; border: 0.5px solid var(--border2); border-radius: var(--radius); font-size: 14px; background: var(--bg2); color: var(--text); margin-bottom: 10px; outline: none; }
+  .setup-input:focus { border-color: var(--text2); }
+  .setup-save-btn { width: 100%; padding: 12px; background: var(--text); color: var(--bg); border: none; border-radius: var(--radius); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .connected-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--green-text); background: var(--green-bg); padding: 10px 12px; border-radius: var(--radius); margin-bottom: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 11px 22px; border-radius: 20px; font-size: 14px; font-weight: 500; opacity: 0; transition: opacity 0.25s; pointer-events: none; white-space: nowrap; z-index: 999; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div class="session-title" id="sessionTitle">Upper A</div>
+      <div class="settings-btn" onclick="setView('setup')" title="Settings">⚙️</div>
+    </div>
+    <div class="view-toggle">
+      <div class="view-btn active" id="vLog" onclick="setView('log')">Log</div>
+      <div class="view-btn" id="vProg" onclick="setView('progress')">Next session</div>
+    </div>
+    <div class="day-tabs" id="dayTabs"></div>
+  </div>
+
+  <div class="install-bar" id="installBar">
+    <span>📲 Add to home screen</span>
+    <button onclick="installApp()">Install</button>
+  </div>
+
+  <div id="logView">
+    <div class="exercises" id="exerciseList"></div>
+    <div class="footer">
+      <button class="save-btn" onclick="saveSession()">Save session</button>
+      <button class="sync-btn" id="syncBtn" onclick="syncToSheets()">📊 Sync to Google Sheets</button>
+    </div>
+  </div>
+
+  <div id="progressView" style="display:none;">
+    <div class="progress-section">
+      <div class="section-label">Recommendations for next session</div>
+      <div class="prog-card" id="progressList"></div>
+    </div>
+  </div>
+
+  <div id="setupView" style="display:none;">
+    <div class="setup-section">
+      <div class="setup-card">
+        <h3>⬅️ <span style="cursor:pointer;text-decoration:underline;font-weight:500;font-size:14px;" onclick="setView('log')">Back to tracker</span></h3>
+      </div>
+
+      <div class="setup-card" id="sheetsSetupCard">
+        <h3>📊 Google Sheets sync</h3>
+        <div id="connectedStatus"></div>
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-text">Go to <a href="https://sheets.google.com" target="_blank">sheets.google.com</a>, create a new blank sheet and name it "Gym Tracker".</div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-text">In the sheet click <strong>Extensions → Apps Script</strong>. Delete everything and paste this script:</div>
+        </div>
+        <div class="code-box" id="scriptBox"></div>
+        <button class="copy-btn" onclick="copyScript()">📋 Copy script</button>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-text">Click <strong>Deploy → New deployment → Web app</strong>. Set "Who has access" to <strong>Anyone</strong>. Authorize and copy the URL.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-text">Paste the deployment URL below:</div>
+        </div>
+        <input class="setup-input" type="url" id="sheetUrl" placeholder="https://script.google.com/macros/s/..." />
+        <button class="setup-save-btn" onclick="saveSheetUrl()">Save & test connection</button>
+      </div>
+
+      <div class="setup-card">
+        <h3>📱 Install as app</h3>
+        <p><strong>iPhone (Safari):</strong> Tap the share button → "Add to Home Screen"</p>
+        <p><strong>Android (Chrome):</strong> Tap the three-dot menu → "Add to Home Screen", or use the install banner that appears at the top.</p>
+        <p style="color:var(--text3);font-size:12px;">Once installed it opens full-screen with no browser bar, just like a native app. Works offline too.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DAYS = {
+  'Upper A': [
+    { name: 'Incline Dumbbell Press', sets: 3, reps: [5,8], rir: [1,2], rest: 150 },
+    { name: 'Chest-Supported Row', sets: 3, reps: [6,8], rir: [1,2], rest: 150 },
+    { name: 'Machine Shoulder Press', sets: 3, reps: [6,8], rir: [1,2], rest: 120 },
+    { name: 'Neutral Grip Pulldown', sets: 3, reps: [8,10], rir: [1,2], rest: 105 },
+    { name: 'Cable Lateral Raise', sets: 4, reps: [10,15], rir: [0,1], rest: 75 },
+    { name: 'Bayesian Cable Curl', sets: 3, reps: [8,12], rir: [0,1], rest: 75 },
+    { name: 'Overhead Cable Tricep Ext.', sets: 3, reps: [8,12], rir: [0,1], rest: 75 },
+  ],
+  'Lower': [
+    { name: 'Hack Squat', sets: 3, reps: [5,8], rir: [1,2], rest: 150 },
+    { name: 'Bulgarian Split Squat', sets: 3, reps: [8,10], rir: [1,2], rest: 120 },
+    { name: 'Seated Leg Curl', sets: 3, reps: [8,12], rir: [0,1], rest: 90 },
+    { name: 'Smith Hip Thrust', sets: 2, reps: [6,10], rir: [1,2], rest: 120 },
+    { name: 'Standing Calf Raise', sets: 3, reps: [10,15], rir: [0,1], rest: 75 },
+    { name: 'Cable Crunch', sets: 3, reps: [10,15], rir: [0,1], rest: 60 },
+  ],
+  'Upper B': [
+    { name: 'Machine Chest Press', sets: 3, reps: [6,10], rir: [1,2], rest: 120 },
+    { name: 'Chest-Supported T-Bar Row', sets: 3, reps: [6,10], rir: [1,2], rest: 120 },
+    { name: 'Single-Arm Lat Pulldown', sets: 3, reps: [8,12], rir: [1,1], rest: 90 },
+    { name: 'High-to-Low Cable Fly', sets: 3, reps: [10,15], rir: [0,1], rest: 75 },
+    { name: 'Leaning Cable Lateral Raise', sets: 4, reps: [10,15], rir: [0,1], rest: 60 },
+    { name: 'Incline Dumbbell Curl', sets: 3, reps: [8,12], rir: [0,1], rest: 60 },
+    { name: 'Cable Pressdown', sets: 3, reps: [8,12], rir: [0,1], rest: 60 },
+  ],
+  'Upper C': [
+    { name: 'Weighted Pull-Ups', sets: 3, reps: [5,8], rir: [1,2], rest: 150 },
+    { name: 'Flat Dumbbell Press', sets: 3, reps: [6,8], rir: [1,2], rest: 120 },
+    { name: 'Machine High Row', sets: 3, reps: [8,10], rir: [1,1], rest: 90 },
+    { name: 'Cable Y-Raise', sets: 3, reps: [12,15], rir: [0,1], rest: 60 },
+    { name: 'Cable Lateral Raise', sets: 4, reps: [12,15], rir: [0,1], rest: 60 },
+    { name: 'Preacher Curl Machine', sets: 3, reps: [8,12], rir: [0,1], rest: 60 },
+    { name: 'Overhead Rope Extension', sets: 3, reps: [8,12], rir: [0,1], rest: 60 },
+  ]
+};
+
+const GAS_SCRIPT = `function doPost(e) {
+  var data = JSON.parse(e.postData.contents);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(data.day) || ss.insertSheet(data.day);
+  var date = data.date;
+  var lastCol = sheet.getLastColumn();
+  var lastRow = sheet.getLastRow();
+
+  if (lastRow === 0) {
+    var labels = ['Exercise / Date'];
+    data.exercises.forEach(function(ex) {
+      for (var i = 1; i <= ex.sets.length; i++) {
+        labels.push(ex.name + ' S' + i + ' kg');
+        labels.push(ex.name + ' S' + i + ' reps');
+      }
+    });
+    sheet.getRange(1,1,labels.length,1).setValues(labels.map(function(l){return [l];}));
+    sheet.getRange(1,1,labels.length,1).setFontWeight('bold');
+    lastCol = 1;
+  }
+
+  var newCol = lastCol + 1;
+  sheet.getRange(1, newCol).setValue(date).setFontWeight('bold');
+  var rowIdx = 2;
+  data.exercises.forEach(function(ex) {
+    ex.sets.forEach(function(s) {
+      sheet.getRange(rowIdx, newCol).setValue(s.weight);
+      sheet.getRange(rowIdx+1, newCol).setValue(s.reps);
+      rowIdx += 2;
+    });
+  });
+
+  return ContentService
+    .createTextOutput(JSON.stringify({ok:true}))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+let currentDay = 'Upper A';
+let currentView = 'log';
+let state = {};
+let timers = {};
+let history = {};
+
+try { history = JSON.parse(localStorage.getItem('gymHistory') || '{}'); } catch(e) {}
+
+function getSheetsUrl() { try { return localStorage.getItem('sheetsUrl') || ''; } catch(e) { return ''; } }
+
+function initState() {
+  state = {};
+  DAYS[currentDay].forEach((ex, ei) => {
+    state[ei] = { sets: [] };
+    for (let s = 0; s < ex.sets; s++) {
+      const lw = getLastWeight(ex.name, s);
+      state[ei].sets.push({ weight: lw !== null ? lw : 20, reps: ex.reps[0], rir: ex.rir[0] });
+    }
+  });
+}
+
+function getLastWeight(name, si) {
+  const h = history[name];
+  if (!h || !h.length) return null;
+  const last = h[h.length-1];
+  return last.sets[si] ? last.sets[si].weight : last.sets[0].weight;
+}
+
+function getProgression(name, repsTarget) {
+  const h = history[name];
+  if (!h || !h.length) return { badge: 'badge-ok', text: 'First session' };
+  const last = h[h.length-1];
+  if (last.sets.every(s => s.reps >= repsTarget[1])) return { badge: 'badge-increase', text: '↑ +0.5 kg' };
+  if (last.sets.every(s => s.reps >= repsTarget[0])) return { badge: 'badge-progress', text: '+1 rep' };
+  return { badge: 'badge-ok', text: 'Keep current' };
+}
+
+function renderTabs() {
+  document.getElementById('dayTabs').innerHTML = Object.keys(DAYS).map(d =>
+    `<div class="day-tab${d===currentDay?' active':''}" onclick="switchDay('${d}')">${d}</div>`
+  ).join('');
+}
+
+function renderExercises() {
+  document.getElementById('exerciseList').innerHTML = DAYS[currentDay].map((ex, ei) => {
+    const prog = getProgression(ex.name, ex.reps);
+    const sets = state[ei].sets.map((s, si) => {
+      const w = (Math.round(s.weight * 10) / 10).toFixed(1).replace(/\.0$/, '');
+      return `<div class="set-row">
+        <span class="set-label">Set ${si+1}</span>
+        <div class="num-input">
+          <button class="num-btn" onclick="adj(${ei},${si},'weight',-0.5)">−</button>
+          <span class="num-val">${w}</span>
+          <span class="num-unit">kg</span>
+          <button class="num-btn" onclick="adj(${ei},${si},'weight',0.5)">+</button>
+        </div>
+        <div class="set-divider"></div>
+        <div class="num-input">
+          <button class="num-btn" onclick="adj(${ei},${si},'reps',-1)">−</button>
+          <span class="num-val">${s.reps}</span>
+          <span class="num-unit">reps</span>
+          <button class="num-btn" onclick="adj(${ei},${si},'reps',1)">+</button>
+        </div>
+      </div>`;
+    }).join('');
+    const rirOpts = [0,1,2,3].map(r =>
+      `<button class="rir-btn${state[ei].sets[0].rir===r?' selected':''}" onclick="setRir(${ei},${r})">${r}</button>`
+    ).join('');
+    return `<div class="exercise-card">
+      <div class="ex-header">
+        <div>
+          <div class="ex-name">${ex.name}</div>
+          <div class="ex-target">${ex.sets} sets · ${ex.reps[0]}–${ex.reps[1]} reps</div>
+        </div>
+        <span class="badge ${prog.badge}">${prog.text}</span>
+      </div>
+      <div class="sets-grid">${sets}</div>
+      <div class="rir-row">
+        <span class="rir-label">RIR</span>
+        <div class="rir-opts">${rirOpts}</div>
+        <span class="rir-hint">reps in reserve</span>
+      </div>
+      <div class="rest-bar">
+        <span class="rest-info">Rest: ${formatRest(ex.rest)}</span>
+        <button class="rest-btn" id="rbtn_${ei}" onclick="toggleTimer(${ei},${ex.rest})">Start rest</button>
+        <span class="rest-countdown" id="rt_${ei}"></span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderProgress() {
+  document.getElementById('progressList').innerHTML = DAYS[currentDay].map(ex => {
+    const prog = getProgression(ex.name, ex.reps);
+    const h = history[ex.name];
+    const lw = h && h.length ? h[h.length-1].sets[0].weight + ' kg' : '—';
+    return `<div class="prog-row">
+      <span class="prog-ex">${ex.name}</span>
+      <span class="prog-weight">${lw}</span>
+      <span class="badge ${prog.badge}">${prog.text}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderSetup() {
+  document.getElementById('scriptBox').textContent = GAS_SCRIPT;
+  const url = getSheetsUrl();
+  document.getElementById('sheetUrl').value = url;
+  const cs = document.getElementById('connectedStatus');
+  cs.innerHTML = url
+    ? `<div class="connected-row"><div class="dot"></div>Connected to Google Sheets</div>`
+    : '';
+}
+
+function adj(ei, si, field, delta) {
+  let v = state[ei].sets[si][field] + delta;
+  if (field === 'weight') v = Math.max(0, Math.round(v * 10) / 10);
+  if (field === 'reps') v = Math.max(1, Math.min(40, v));
+  state[ei].sets[si][field] = v;
+  renderExercises();
+}
+
+function setRir(ei, val) {
+  state[ei].sets.forEach(s => s.rir = val);
+  renderExercises();
+}
+
+function switchDay(day) {
+  currentDay = day;
+  initState();
+  renderTabs();
+  renderExercises();
+  renderProgress();
+  document.getElementById('sessionTitle').textContent = day;
+}
+
+function setView(v) {
+  currentView = v;
+  ['logView','progressView','setupView'].forEach(id =>
+    document.getElementById(id).style.display = 'none'
+  );
+  document.getElementById(v + 'View').style.display = 'block';
+  ['vLog','vProg'].forEach(id => document.getElementById(id) && (document.getElementById(id).className = 'view-btn'));
+  const map = { log: 'vLog', progress: 'vProg' };
+  if (map[v]) document.getElementById(map[v]).className = 'view-btn active';
+  if (v === 'setup') renderSetup();
+  document.getElementById('sessionTitle').textContent = v === 'setup' ? 'Settings' : currentDay;
+}
+
+function saveSession() {
+  DAYS[currentDay].forEach((ex, ei) => {
+    if (!history[ex.name]) history[ex.name] = [];
+    history[ex.name].push({ date: new Date().toISOString(), sets: state[ei].sets.map(s => ({...s})) });
+    if (history[ex.name].length > 30) history[ex.name].shift();
+  });
+  try { localStorage.setItem('gymHistory', JSON.stringify(history)); } catch(e) {}
+  showToast('Session saved ✓');
+  renderExercises();
+  renderProgress();
+}
+
+async function syncToSheets() {
+  const url = getSheetsUrl();
+  if (!url) { setView('setup'); showToast('Set up Google Sheets first'); return; }
+  const btn = document.getElementById('syncBtn');
+  btn.textContent = 'Syncing...';
+  btn.className = 'sync-btn';
+  btn.style.display = 'flex';
+  const payload = {
+    day: currentDay,
+    date: new Date().toLocaleDateString('en-GB'),
+    exercises: DAYS[currentDay].map((ex, ei) => ({ name: ex.name, sets: state[ei].sets }))
+  };
+  try {
+    await fetch(url, { method: 'POST', body: JSON.stringify(payload), mode: 'no-cors' });
+    btn.textContent = '✓ Synced to Google Sheets';
+    btn.className = 'sync-btn synced';
+    showToast('Synced to Google Sheets ✓');
+    setTimeout(() => { btn.textContent = '📊 Sync to Google Sheets'; btn.className = 'sync-btn'; btn.style.display = 'flex'; }, 3000);
+  } catch(err) {
+    btn.textContent = '⚠️ Sync failed — tap to retry';
+    btn.className = 'sync-btn error';
+    setTimeout(() => { btn.textContent = '📊 Sync to Google Sheets'; btn.className = 'sync-btn'; btn.style.display = 'flex'; }, 3000);
+  }
+}
+
+function saveSheetUrl() {
+  const url = document.getElementById('sheetUrl').value.trim();
+  if (!url.startsWith('https://script.google.com')) { showToast('Paste a valid Apps Script URL'); return; }
+  try { localStorage.setItem('sheetsUrl', url); } catch(e) {}
+  const btn = document.getElementById('syncBtn');
+  btn.style.display = 'flex';
+  showToast('Saved! Testing connection...');
+  renderSetup();
+  setTimeout(() => { setView('log'); syncToSheets(); }, 600);
+}
+
+function copyScript() {
+  navigator.clipboard.writeText(GAS_SCRIPT).then(() => showToast('Script copied!')).catch(() => showToast('Copy the text manually'));
+}
+
+function formatRest(secs) {
+  if (secs >= 60) { const m = Math.floor(secs/60), s = secs%60; return s ? `${m}m ${s}s` : `${m} min`; }
+  return secs + ' sec';
+}
+
+function toggleTimer(ei, duration) {
+  const btn = document.getElementById('rbtn_' + ei);
+  const countdown = document.getElementById('rt_' + ei);
+  if (timers[ei]) {
+    clearInterval(timers[ei]); timers[ei] = null;
+    btn.textContent = 'Start rest'; btn.className = 'rest-btn';
+    countdown.textContent = ''; return;
+  }
+  let remaining = duration;
+  btn.textContent = 'Stop'; btn.className = 'rest-btn running';
+  const tick = () => {
+    remaining--;
+    if (remaining <= 0) {
+      clearInterval(timers[ei]); timers[ei] = null;
+      btn.textContent = 'Start rest'; btn.className = 'rest-btn';
+      countdown.textContent = '✓'; return;
+    }
+    const m = Math.floor(remaining/60), s = remaining%60;
+    countdown.textContent = m + ':' + String(s).padStart(2,'0');
+  };
+  tick();
+  timers[ei] = setInterval(tick, 1000);
+}
+
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('installBar').style.display = 'flex';
+});
+function installApp() {
+  if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt.userChoice.then(() => { deferredPrompt = null; document.getElementById('installBar').style.display = 'none'; }); }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+const sheetsUrl = getSheetsUrl();
+if (sheetsUrl) { document.getElementById('syncBtn').style.display = 'flex'; }
+renderTabs(); initState(); renderExercises(); renderProgress();
+</script>
+</body>
+</html>
